@@ -176,6 +176,12 @@ async function generateSBOM(
     installCommand = `${installCommand} --version="${generatorVersion}"`;
   }
 
+  // The shell installers need unzip, which Git Bash on Windows runners lacks, and
+  // fetch Linux binaries there; --native downloads the Windows build in Go.
+  if (process.platform === "win32") {
+    installCommand = `${installCommand} --native`;
+  }
+
   const generateCommand = `${manifestBinary} sbom --generator-preset="${generatorPreset}" --generator-config="${generatorConfig}" ${sbomFlags}`;
 
   if (destinationGenerators.includes(generator)) {
