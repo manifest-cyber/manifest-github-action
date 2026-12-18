@@ -1,0 +1,27 @@
+name: Test Action
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  # Mirrors the manifest-cli release SBOM tests on Windows, which run this
+  # action from main, so a change is proven there before it merges.
+  generate-sbom-windows:
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        generator: [syft, trivy, cdxgen]
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+
+      - name: Generate SBOM (${{ matrix.generator }})
+        uses: ./
+        with:
+          sbomGenerator: ${{ matrix.generator }}
+          bomFilePath: ${{ matrix.generator }}-sbom.json
+          sbomArtifact: false
+          verbose: true
