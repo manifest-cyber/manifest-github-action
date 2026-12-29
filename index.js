@@ -171,6 +171,8 @@ async function generateSBOM(
   }
   if (detectCrypto === "true") {
     sbomFlags = `${sbomFlags} --detect-crypto`;
+    // A CBOM left by an earlier run must not pass for this run's when the scan fails.
+    fs.rmSync(cbomPathFor(outputPath), { force: true });
   }
   if (installDependencies === "true") {
     sbomFlags = `${sbomFlags} --install-dependencies`;
@@ -377,6 +379,7 @@ async function generateSBOM(
       await checkDetectCryptoSupport();
     }
 
+    const sbomExisted = fileExists(bomFilePath);
     const outputPath = await generateSBOM(
       targetPath,
       bomFilePath,
@@ -405,7 +408,7 @@ async function generateSBOM(
       core.info(`SBOM uploaded to GitHub as an artifact: ${upload}`);
     }
 
-    if (outputPath && detectCrypto === "true") {
+    if (outputPath && detectCrypto === "true" && !sbomExisted) {
       const cbomPath = cbomPathFor(outputPath);
       if (fileExists(cbomPath)) {
         core.setOutput("cbom-path", cbomPath);

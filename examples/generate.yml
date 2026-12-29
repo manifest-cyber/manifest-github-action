@@ -25,7 +25,8 @@ env:
   ## The line below only needs to be uncommented if the relationship is "third".
   #relationship: third
   #
-  # Uncomment the following lines to detect cryptography: it is added to the SBOM and a CBOM is saved as the "sbom-cbom" artifact
+  # Uncomment the following lines to detect cryptography (requires sbomOutput: cyclonedx-json): it is added to the SBOM,
+  # and the CBOM written next to it is saved as the "sbom-cbom" artifact unless sbomArtifact is false
   #detectCrypto: true
   #installDependencies: true
   #

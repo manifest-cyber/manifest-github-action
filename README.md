@@ -414,6 +414,7 @@ In this example, the artifact name will include the repository owner and reposit
     detect-crypto: true
     install-dependencies: true
 - name: Show the CBOM
+  if: steps.generate.outputs.cbom-path != ''
   run: cat "${{ steps.generate.outputs.cbom-path }}"
 ```
 
