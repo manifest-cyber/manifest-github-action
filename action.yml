@@ -119,13 +119,23 @@ inputs:
     required: false
     default: "false"
 
+  detect-crypto:
+    description: "Enable cryptography detection: adds the cryptographic assets to the SBOM and writes a CBOM next to it, uploaded as the `<sbomArtifactName>-cbom` artifact. The assets stay out of what is published to Manifest. Requires cyclonedx-json output format and manifest-cli v0.41.0 or later. Expects either `true` or `false`."
+    required: false
+    default: "false"
+
+  detectCrypto:
+    description: "Enable cryptography detection: adds the cryptographic assets to the SBOM and writes a CBOM next to it, uploaded as the `<sbomArtifactName>-cbom` artifact. The assets stay out of what is published to Manifest. Requires cyclonedx-json output format and manifest-cli v0.41.0 or later. Expects either `true` or `false`."
+    required: false
+    default: "false"
+
   install-dependencies:
-    description: "Allow manifest-cli to auto-install required dependencies (e.g. opengrep for --detect-ai). Expects either `true` or `false`."
+    description: "Allow manifest-cli to auto-install required dependencies (e.g. opengrep for --detect-ai and --detect-crypto). Expects either `true` or `false`."
     required: false
     default: "false"
 
   installDependencies:
-    description: "Allow manifest-cli to auto-install required dependencies (e.g. opengrep for --detect-ai). Expects either `true` or `false`."
+    description: "Allow manifest-cli to auto-install required dependencies (e.g. opengrep for --detect-ai and --detect-crypto). Expects either `true` or `false`."
     required: false
     default: "false"
 
@@ -141,6 +151,9 @@ inputs:
   bomArtifactName:
     description: "The name of the SBOM artifact. Defaults to the 'sbom'"
     required: false
+outputs:
+  cbom-path:
+    description: "Path of the CBOM written by `detect-crypto`. Empty when no CBOM was written."
 runs:
   using: "node24"
   main: "index.js"

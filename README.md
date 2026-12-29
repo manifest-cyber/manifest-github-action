@@ -264,6 +264,26 @@ ECOSYSTEMS
 
 Optionally enrich the SBOM with additional data. Expects either `NONE` or `ECOSYSTEMS`. If no value is provided, the SBOM will default to the organization's default behavior.
 
+### `detect-crypto`
+
+**Optional**
+`{STRING}`
+
+Detect cryptography in the source: algorithms, protocols, certificates, keys and crypto libraries. They are added to the SBOM, and a CBOM (`<sbom name>.cbom.json`) is written next to it and uploaded as the `<sbomArtifactName>-cbom` artifact. Requires `cyclonedx-json` output and manifest-cli v0.41.0 or later. Expects either `true` or `false`.
+Default: `false`.
+
+When the SBOM is published, the cryptographic assets are left out of the upload, because Manifest does not ingest them yet. Crypto libraries are uploaded as any other component. Go source, certificates and keys are read without opengrep; Python, JavaScript and TypeScript need it (see `install-dependencies`) and are reported as not inspected without it. Has no effect when `bomFilePath` points to an SBOM that already exists.
+
+Alternative parameter names: `detectCrypto`
+
+### `install-dependencies`
+
+**Optional**
+`{STRING}`
+
+Allow manifest-cli to install what `detect-ai` and `detect-crypto` need, such as opengrep. Expects either `true` or `false`.
+Default: `false`.
+
 ### Environment Variable - `GITHUB_TOKEN`
 
 **Optional**
@@ -370,6 +390,32 @@ In this example, all depedencies would be installed by the action, generating an
 
 In this example, the artifact name will include the repository owner and repository name to ensure uniqueness.
 
+### Detecting cryptography
+
+```
+- uses: actions/checkout@v4
+- name: Generate SBOM and CBOM
+  uses: manifest-cyber/manifest-github-action@main
+  id: generate
+  with:
+    apiKey: ${{ secrets.MANIFEST_API_KEY }}
+    detect-crypto: true
+    install-dependencies: true
+- name: Show the CBOM
+  if: steps.generate.outputs.cbom-path != ''
+  run: cat "${{ steps.generate.outputs.cbom-path }}"
+```
+
+The SBOM is uploaded as the `sbom` artifact and the CBOM as `sbom-cbom`.
+
+---
+
+## Outputs
+
+### `cbom-path`
+
+Path of the CBOM written by `detect-crypto`. Empty when no CBOM was written.
+
 ## Local Testing
 
-An example SBOM `test-sbom-example.json` is included, as well as a `dev` script in `package.json` for local testing.
+An example SBOM `test-sbom-example.json` is included, as well as a `dev` script in `package.json` for local testing. Run the unit tests with `npm test`.
