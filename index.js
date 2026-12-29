@@ -7,6 +7,13 @@ const artifactClient = new DefaultArtifactClient();
 const { exec } = require("child_process");
 const util = require("util");
 const execPromise = util.promisify(exec);
+const {
+  minDetectCryptoCLIVersion,
+  validateInput,
+  anyTrue,
+  cbomPathFor,
+  detectCryptoSupport,
+} = require("./lib");
 
 const manifestBinary =
   process.platform === "win32" ? "manifest-cli.exe" : "manifest-cli";
@@ -102,29 +109,28 @@ async function installGeneratorWithRetry(
   );
 }
 
-function validateInput(output, generator, detectAI) {
-  const validOutput = ["spdx-json", "cyclonedx-json"];
-  const validGenerator = [
-    "syft",
-    "trivy",
-    "cdxgen",
-    "sigstore-bom",
-    "spdx-sbom-generator",
-    "docker-sbom",
-    "csbom",
-  ];
-  if (output && !validOutput.includes(output)) {
+// The flag is ignored by old releases, and the publish command of releases
+// before minDetectCryptoCLIVersion uploads the cryptographic assets.
+async function checkDetectCryptoSupport() {
+  let output = "";
+  try {
+    const { stdout, stderr } = await execPromise(`${manifestBinary} --version`);
+    output = `${stdout}\n${stderr}`;
+  } catch (error) {
+    output = `${error.stdout || ""}\n${error.stderr || ""}`;
+  }
+  const support = detectCryptoSupport(output);
+  if (!support.supported) {
     throw new Error(
-      `Invalid output format: ${output}, expected one of ${validOutput}`
+      `\`detect-crypto\` needs manifest-cli v${minDetectCryptoCLIVersion} or later, ` +
+        `found ${support.version ? `v${support.version}` : "an unknown version"}. ` +
+        "Set `manifest-cli-version` to a newer release."
     );
   }
-  if (generator && !validGenerator.includes(generator)) {
-    throw new Error(
-      `Invalid generator: ${generator}, expected one of ${validGenerator}`
+  if (support.localBuild) {
+    core.warning(
+      `Using a local manifest-cli build: \`detect-crypto\` needs v${minDetectCryptoCLIVersion} or later.`
     );
-  }
-  if (detectAI === "true" && output && output !== "cyclonedx-json") {
-    throw new Error("`detect-ai` requires `cyclonedx-json` output format.");
   }
 }
 
@@ -147,15 +153,24 @@ async function generateSBOM(
   verbose,
   installDir,
   detectAI,
+  detectCrypto,
   installDependencies
 ) {
   if (fileExists(outputPath)) {
+    if (detectCrypto === "true") {
+      core.warning(
+        `${outputPath} already exists, so no SBOM was generated and \`detect-crypto\` had no effect.`
+      );
+    }
     return outputPath;
   }
-  validateInput(outputFormat, generator, detectAI);
+  validateInput(outputFormat, generator, detectAI, detectCrypto);
   let sbomFlags = `--file=${outputPath} --output="${outputFormat}" --name="${sbomName}" --version="${sbomVersion}" --generator="${generator}" --publish=false`;
   if (detectAI === "true") {
     sbomFlags = `${sbomFlags} --detect-ai`;
+  }
+  if (detectCrypto === "true") {
+    sbomFlags = `${sbomFlags} --detect-crypto`;
   }
   if (installDependencies === "true") {
     sbomFlags = `${sbomFlags} --install-dependencies`;
@@ -317,12 +332,18 @@ async function generateSBOM(
       core.info("Verbose mode enabled");
     }
 
-    const detectAI =
-      core.getInput("detect-ai").toLowerCase() ||
-      core.getInput("detectAI").toLowerCase();
-    const installDependencies =
-      core.getInput("install-dependencies").toLowerCase() ||
-      core.getInput("installDependencies").toLowerCase();
+    const detectAI = anyTrue(
+      core.getInput("detect-ai"),
+      core.getInput("detectAI")
+    );
+    const detectCrypto = anyTrue(
+      core.getInput("detect-crypto"),
+      core.getInput("detectCrypto")
+    );
+    const installDependencies = anyTrue(
+      core.getInput("install-dependencies"),
+      core.getInput("installDependencies")
+    );
 
     const cliVersionInput =
       core.getInput("manifest-cli-version") ||
@@ -352,6 +373,10 @@ async function generateSBOM(
     // Add the install directory to the PATH.
     process.env.PATH = `${installDir}${path.delimiter}${process.env.PATH}`;
 
+    if (detectCrypto === "true") {
+      await checkDetectCryptoSupport();
+    }
+
     const outputPath = await generateSBOM(
       targetPath,
       bomFilePath,
@@ -366,6 +391,7 @@ async function generateSBOM(
       verbose,
       installDir,
       detectAI,
+      detectCrypto,
       installDependencies
     );
 
@@ -377,6 +403,25 @@ async function generateSBOM(
         path.dirname(outputPath)
       );
       core.info(`SBOM uploaded to GitHub as an artifact: ${upload}`);
+    }
+
+    if (outputPath && detectCrypto === "true") {
+      const cbomPath = cbomPathFor(outputPath);
+      if (fileExists(cbomPath)) {
+        core.setOutput("cbom-path", cbomPath);
+        if (uploadArtifactToGithub === "true") {
+          const upload = await artifactClient.uploadArtifact(
+            `${githubArtifactName}-cbom`,
+            [cbomPath],
+            path.dirname(cbomPath)
+          );
+          core.info(`CBOM uploaded to GitHub as an artifact: ${upload}`);
+        }
+      } else {
+        core.warning(
+          `No CBOM at ${cbomPath}: the cryptography scan did not run or failed, see the manifest-cli output above.`
+        );
+      }
     }
 
     // Optionally publish the SBOM if an API key is provided.

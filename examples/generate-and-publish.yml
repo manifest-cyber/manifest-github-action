@@ -31,6 +31,10 @@ env:
   # Generally the repository path can be found automatically, but if not, it can be set below
   #path: ./
   #
+  # Uncomment the following lines to detect cryptography: it is added to the SBOM and a CBOM is saved as the "sbom-cbom" artifact
+  #detectCrypto: true
+  #installDependencies: true
+  #
   # Uncomment the following line to skip saving the SBOM as an artifact for this job
   #sbomArtifact: false
   #
@@ -63,4 +67,6 @@ jobs:
           #path: ${{ env.path }}
           #sbomArtifact: ${{ env.sbomArtifact }}
           #sbomVersion: ${{ env.sbomVersion }}
+          #detect-crypto: ${{ env.detectCrypto }}
+          #install-dependencies: ${{ env.installDependencies }}
           #sbomLabels: ${{ env.sbomLabels }}

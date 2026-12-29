@@ -7,6 +7,14 @@ permissions:
   contents: read
 
 jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+
+      - name: Run unit tests
+        run: node --test
+
   # Mirrors the manifest-cli release SBOM tests on Windows, which run this
   # action from main, so a change is proven there before it merges.
   generate-sbom-windows:
