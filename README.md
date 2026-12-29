@@ -264,16 +264,6 @@ ECOSYSTEMS
 
 Optionally enrich the SBOM with additional data. Expects either `NONE` or `ECOSYSTEMS`. If no value is provided, the SBOM will default to the organization's default behavior.
 
-### `detect-ai`
-
-**Optional**
-`{STRING}`
-
-Detect AI models and add them to the SBOM. Requires `cyclonedx-json` output and opengrep (see `install-dependencies`). Expects either `true` or `false`.
-Default: `false`.
-
-Alternative parameter names: `detectAI`
-
 ### `detect-crypto`
 
 **Optional**
@@ -293,8 +283,6 @@ Alternative parameter names: `detectCrypto`
 
 Allow manifest-cli to install what `detect-ai` and `detect-crypto` need, such as opengrep. Expects either `true` or `false`.
 Default: `false`.
-
-Alternative parameter names: `installDependencies`
 
 ### Environment Variable - `GITHUB_TOKEN`
 

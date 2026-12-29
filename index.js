@@ -334,17 +334,15 @@ async function generateSBOM(
       core.info("Verbose mode enabled");
     }
 
-    const detectAI = anyTrue(
-      core.getInput("detect-ai"),
-      core.getInput("detectAI")
-    );
+    const detectAI =
+      core.getInput("detect-ai").toLowerCase() ||
+      core.getInput("detectAI").toLowerCase();
+    const installDependencies =
+      core.getInput("install-dependencies").toLowerCase() ||
+      core.getInput("installDependencies").toLowerCase();
     const detectCrypto = anyTrue(
       core.getInput("detect-crypto"),
       core.getInput("detectCrypto")
-    );
-    const installDependencies = anyTrue(
-      core.getInput("install-dependencies"),
-      core.getInput("installDependencies")
     );
 
     const cliVersionInput =
